@@ -1,8 +1,8 @@
-import { analyzeEmail } from '../analysis/analyzeEmail.js';
-import { TaskDecision } from '../analysis/rules.js';
-import { EmailStatus } from '../storage/emailRepository.js';
-import { cleanEmailBody } from './cleanBody.js';
-import { isRelevantEmail } from './emailFilter.js';
+import { analyzeEmail } from "../analysis/analyzeEmail.js";
+import { TaskDecision } from "../analysis/rules.js";
+import { EmailStatus } from "../storage/emailRepository.js";
+import { cleanEmailBody } from "./cleanBody.js";
+import { isRelevantEmail } from "./emailFilter.js";
 
 const STATUS_BY_DECISION = {
   [TaskDecision.CREATE]: EmailStatus.TASK_CREATED,
@@ -22,7 +22,11 @@ export class MailboxChecker {
     const startedAt = this.clock.now().toISOString();
 
     const candidates = await this.#collectCandidates(tenant, mail);
-    const relevant = candidates.filter((email) => isRelevantEmail(email, tenant.mailboxAddress));
+    const relevant = candidates.filter((email) =>
+      isRelevantEmail(email, tenant.mailboxAddress),
+    );
+
+    // sort by oldest first
     relevant.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
 
     const processed = [];
@@ -31,13 +35,21 @@ export class MailboxChecker {
     }
 
     this.emails.setLastCheckedAt(tenant.id, startedAt);
-    return { fetched: candidates.length, filteredOut: candidates.length - relevant.length, processed };
+    return {
+      fetched: candidates.length,
+      filteredOut: candidates.length - relevant.length,
+      processed,
+    };
   }
 
   async #collectCandidates(tenant, mail) {
-    const newMessages = await mail.listMessagesSince(this.emails.getLastCheckedAt(tenant.id));
+    const newMessages = await mail.listMessagesSince(
+      this.emails.getLastCheckedAt(tenant.id),
+    );
     const retried = await Promise.all(
-      this.emails.listRetryableMessageIds(tenant.id).map((messageId) => mail.getMessage(messageId)),
+      this.emails
+        .listRetryableMessageIds(tenant.id)
+        .map((messageId) => mail.getMessage(messageId)),
     );
 
     const unique = new Map();
@@ -50,12 +62,24 @@ export class MailboxChecker {
   }
 
   async #process(tenant, email, tasks) {
-    const linkedTaskId = this.emails.findThreadTaskId(tenant.id, email.threadId);
-    const existingTaskId = linkedTaskId && (await tasks.taskExists(linkedTaskId)) ? linkedTaskId : null;
+    const linkedTaskId = this.emails.findThreadTaskId(
+      tenant.id,
+      email.threadId,
+    );
+
+    // associate any added action item task for this, completed are treated as null
+    const existingTaskId =
+      linkedTaskId && (await tasks.taskExists(linkedTaskId))
+        ? linkedTaskId
+        : null;
 
     const analysis = await analyzeEmail(
       { ...email, body: cleanEmailBody(email.body) },
-      { classifier: this.classifier, today: this.clock.today(), existingTaskId },
+      {
+        classifier: this.classifier,
+        today: this.clock.today(),
+        existingTaskId,
+      },
     );
 
     const record = {
@@ -68,7 +92,11 @@ export class MailboxChecker {
     };
 
     if (!analysis.ok) {
-      return this.#save(tenant, { ...record, status: EmailStatus.ANALYSIS_FAILED, error: analysis.error });
+      return this.#save(tenant, {
+        ...record,
+        status: EmailStatus.ANALYSIS_FAILED,
+        error: analysis.error,
+      });
     }
 
     const { result } = analysis;
@@ -84,10 +112,24 @@ export class MailboxChecker {
     };
 
     try {
-      const taskId = await this.#applyTaskDecision(tenant, email, result, existingTaskId, tasks);
-      return this.#save(tenant, { ...analysed, taskId, taskDue: taskId ? result.taskDue : null });
+      const taskId = await this.#applyTaskDecision(
+        tenant,
+        email,
+        result,
+        existingTaskId,
+        tasks,
+      );
+      return this.#save(tenant, {
+        ...analysed,
+        taskId,
+        taskDue: taskId ? result.taskDue : null,
+      });
     } catch (error) {
-      return this.#save(tenant, { ...analysed, status: EmailStatus.TASK_FAILED, error: error.message });
+      return this.#save(tenant, {
+        ...analysed,
+        status: EmailStatus.TASK_FAILED,
+        error: error.message,
+      });
     }
   }
 
@@ -99,7 +141,10 @@ export class MailboxChecker {
       return existingTaskId;
     }
     if (result.taskDecision === TaskDecision.CREATE) {
-      const created = await tasks.createTask({ ...task, notes: `https://mail.google.com/mail/u/0/#all/${email.threadId}` });
+      const created = await tasks.createTask({
+        ...task,
+        notes: `https://mail.google.com/mail/u/0/#all/${email.threadId}`,
+      });
       this.emails.linkThreadTask(tenant.id, email.threadId, created.id);
       return created.id;
     }
