@@ -1,7 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { ApiError } from '@google/genai';
 import { describe, expect, it } from 'vitest';
-import { ClaudeClassifier } from '../src/ai/claudeClassifier.js';
 import { AI_PROVIDERS, createClassifier } from '../src/ai/createClassifier.js';
 import { GeminiClassifier } from '../src/ai/geminiClassifier.js';
 import { analyzeEmail } from '../src/analysis/analyzeEmail.js';
@@ -29,19 +27,6 @@ const NO_ACTION_ANSWER = JSON.stringify({
 // Each provider gets a fake SDK client that answers like the real API, so the same
 // expectations run against every classifier without network calls.
 const PROVIDER_FAKES = {
-  claude: {
-    create: (client) => new ClaudeClassifier({ client }),
-    method: (client) => client.messages,
-    methodName: 'create',
-    answer: (text) => ({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text }] }),
-    truncated: () => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"cat' }] }),
-    declined: () => ({ stop_reason: 'refusal', content: [] }),
-    httpError: () => new Anthropic.AuthenticationError(401, { error: { message: 'invalid x-api-key' } }, 'invalid x-api-key', new Headers()),
-    sentEmail: (params) => JSON.parse(params.messages[0].content),
-    sentSystem: (params) => params.system,
-    withoutKey: () => new ClaudeClassifier({ apiKey: '' }),
-    keyName: 'ANTHROPIC_API_KEY',
-  },
   gemini: {
     create: (client) => new GeminiClassifier({ client }),
     method: (client) => client.models,
@@ -59,7 +44,7 @@ const PROVIDER_FAKES = {
 
 function fakeClient(fake, respond) {
   const calls = [];
-  const client = { messages: {}, models: {} };
+  const client = { models: {} };
   fake.method(client)[fake.methodName] = async (params) => {
     calls.push(params);
     return respond(params);
@@ -103,11 +88,10 @@ describe.each(Object.entries(PROVIDER_FAKES))('%s classifier', (provider, fake) 
 
 describe('createClassifier', () => {
   it('builds the configured provider with its default model unless AI_MODEL overrides it', () => {
-    const apiKeys = { anthropic: '', gemini: '' };
+    const apiKeys = { gemini: '' };
 
-    expect(AI_PROVIDERS).toEqual(['mock', 'claude', 'gemini']);
+    expect(AI_PROVIDERS).toEqual(['mock', 'gemini']);
     expect(createClassifier({ provider: 'gemini', model: '', apiKeys }).model).toBe(GeminiClassifier.DEFAULT_MODEL);
-    expect(createClassifier({ provider: 'claude', model: '', apiKeys }).model).toBe(ClaudeClassifier.DEFAULT_MODEL);
     expect(createClassifier({ provider: 'gemini', model: 'gemini-3.8-flash', apiKeys }).model).toBe('gemini-3.8-flash');
   });
 });

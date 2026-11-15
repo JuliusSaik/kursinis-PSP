@@ -1,4 +1,3 @@
-import { ClaudeClassifier } from './claudeClassifier.js';
 import { GeminiClassifier } from './geminiClassifier.js';
 import { MockClassifier } from './mockClassifier.js';
 
@@ -7,7 +6,6 @@ import { MockClassifier } from './mockClassifier.js';
 // A new provider only needs a class like these and one entry here.
 const PROVIDERS = {
   mock: () => new MockClassifier(),
-  claude: ({ model, apiKeys }) => new ClaudeClassifier({ apiKey: apiKeys.anthropic, model }),
   gemini: ({ model, apiKeys }) => new GeminiClassifier({ apiKey: apiKeys.gemini, model }),
 };
 

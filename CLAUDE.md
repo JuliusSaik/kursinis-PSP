@@ -27,11 +27,11 @@ At the presentation: run the prototype, show the main scenario, the error case, 
 React client (Vite) -> Express API (session) -> MailboxChecker -> analysis module -> SQLite
                             |                       |                 |
                       Google OAuth          Gmail / Google Tasks   classifier
-                                            (real or mock)         (mock, Gemini, Claude)
+                                            (real or mock)         (mock, Gemini)        
 ```
 
 - `src/analysis/` is the core module. It knows nothing about HTTP, the database or concrete services: it takes an email, a classifier and today's date and returns a result. It validates the AI response, scores priority, computes the task due date in working days and decides create / update / review / none. The rules are listed in README section 3 ("Taisyklės arba sprendimo žingsniai") and must match it.
-- `src/ai/` is provider agnostic. Every classifier implements `classify(email, { today })`, returns the model's JSON answer and throws `AiServiceError` on any provider failure. `createClassifier.js` maps `AI_PROVIDER` to `MockClassifier` (keyword based, default, no key), `GeminiClassifier` (`@google/genai`, default `gemini-3.5-flash-lite`) or `ClaudeClassifier` (`@anthropic-ai/sdk`, default `claude-haiku-5-5`); `AI_MODEL` overrides the default. The prompt and JSON schema in `prompt.js` are shared. The response is still validated by `validateAiResponse`. A new provider is one class plus one registry entry.
+- `src/ai/` is provider agnostic. Every classifier implements `classify(email, { today })`, returns the model's JSON answer and throws `AiServiceError` on any provider failure. `createClassifier.js` maps `AI_PROVIDER` to `MockClassifier` (keyword based, default, no key) or `GeminiClassifier` (`@google/genai`, default `gemini-3.5-flash-lite`); `AI_MODEL` overrides the default. The prompt and JSON schema in `prompt.js` are shared. The response is still validated by `validateAiResponse`. A new provider is one class plus one registry entry.
 - `src/auth/googleAuth.js` wraps the Google OAuth 2.0 flow (`google-auth-library`). Scopes: `openid`, `email`, `gmail.readonly`, `tasks`.
 - `src/mailbox/` runs a mailbox check: fetch, filter, clean the body, analyse, apply the task decision, save. `MailboxChecker.check(tenant, { mail, tasks })` receives the tenant's clients per call. Failed analyses are retried on the next check.
 - `src/integrations/` has the real Google clients (`GoogleGmailClient`, `GoogleTasksClient`, tasks go to a dedicated "PiEmail" list) and the mock ones persisted as JSON in `data/runtime/`. Both pairs have the same methods.
@@ -59,7 +59,7 @@ npm test               # Vitest
 npm run reset          # deletes data/runtime, next start reloads the seed data (needed after schema changes)
 ```
 
-Tests live in `test/`: `analysis.test.js` (core rules and AI validation), `mailboxChecker.test.js` (one task per thread, no duplicates, retries), `tenantIsolation.test.js` (session-scoped access, Google login with a fake `GoogleAuth`), `aiClassifiers.test.js` (the same contract run against each provider with fake SDK clients) and `googleGmailClient.test.js` (Gmail message mapping). They use in-memory SQLite and never call real Google, Gemini or Anthropic APIs. Run `npm test` after every change.
+Tests live in `test/`: `analysis.test.js` (core rules and AI validation), `mailboxChecker.test.js` (one task per thread, no duplicates, retries), `tenantIsolation.test.js` (session-scoped access, Google login with a fake `GoogleAuth`), `aiClassifiers.test.js` (the Gemini classifier contract with a fake SDK client) and `googleGmailClient.test.js` (Gmail message mapping). They use in-memory SQLite and never call real Google or Gemini APIs. Run `npm test` after every change.
 
 Seed data is in `data/seed/` with two demo tenants: `azuolo-baldai` and `kirpykla-zirkles`. Google Cloud setup steps are in README section 8 ("Google Cloud nustatymas").
 

@@ -34,7 +34,6 @@ export function loadConfig(env = process.env) {
       provider: aiProvider,
       model: env.AI_MODEL || '',
       apiKeys: {
-        anthropic: env.ANTHROPIC_API_KEY || '',
         gemini: env.GEMINI_API_KEY || '',
       },
     },

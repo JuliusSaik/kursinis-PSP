@@ -212,7 +212,7 @@ Yra dvi klientų rūšys:
 | Google klientas | Tikras Google prisijungimas (OAuth 2.0) | Tikras Gmail (tik skaitymas) ir tikras Google Tasks sąrašas „PiEmail" |
 | Demonstracinis klientas | Mygtukas prisijungimo puslapyje | Imituota pašto dėžutė ir užduotys (`data/runtime/*.json`), Google paskyros nereikia |
 
-Laiškus analizuoja pasirinktas AI tiekėjas: Google Gemini (`gemini-3.5-flash-lite`, yra nemokamas planas) arba Anthropic Claude (`claude-haiku-5-5`). Tiekėjas keičiamas vienu `.env` kintamuoju `AI_PROVIDER`, kodas nesikeičia. Be rakto galima naudoti raktinių žodžių klasifikatorių (`AI_PROVIDER=mock`).
+Laiškus analizuoja Google Gemini (`gemini-3.5-flash-lite`, yra nemokamas planas). Tiekėjas pasirenkamas `.env` kintamuoju `AI_PROVIDER`. Be rakto galima naudoti raktinių žodžių klasifikatorių (`AI_PROVIDER=mock`).
 
 ### Reikalingi įrankiai
 
@@ -220,7 +220,7 @@ Laiškus analizuoja pasirinktas AI tiekėjas: Google Gemini (`gemini-3.5-flash-l
 |---|---|
 | Node.js | 22.13 arba naujesnė (naudojamas įtaisytas `node:sqlite` modulis) |
 | npm | 10 arba naujesnė |
-| Gemini arba Anthropic API raktas | reikalingas tik `AI_PROVIDER=gemini` arba `claude` |
+| Gemini API raktas | reikalingas tik `AI_PROVIDER=gemini` |
 | Google Cloud projektas su OAuth klientu | reikalingas tik Google prisijungimui |
 
 Duomenų bazės serverio diegti nereikia: duomenys saugomi SQLite faile `data/runtime/piemail.db`.
@@ -265,10 +265,9 @@ Paprastas API raktas (API key) čia netinka: jis neleidžia skaityti naudotojo l
 | `TIME_ZONE` | `Europe/Vilnius` | Laiko juosta, pagal kurią nustatoma šiandienos data |
 | `APP_TODAY` | tuščia | Fiksuota „šiandienos" data (`YYYY-MM-DD`), kad būtų galima atkartoti 3 skyriaus scenarijus |
 | `SESSION_SECRET` | kūrimo reikšmė | Sesijos slapuko parašo raktas |
-| `AI_PROVIDER` | `mock` | `mock` (raktinių žodžių klasifikatorius), `gemini` arba `claude` |
-| `AI_MODEL` | tuščia | Modelio pakeitimas; tuščia reiškia tiekėjo numatytąjį (`gemini-3.5-flash-lite`, `claude-haiku-5-5`) |
+| `AI_PROVIDER` | `mock` | `mock` (raktinių žodžių klasifikatorius) arba `gemini` |
+| `AI_MODEL` | tuščia | Modelio pakeitimas; tuščia reiškia tiekėjo numatytąjį (`gemini-3.5-flash-lite`) |
 | `GEMINI_API_KEY` | tuščia | Gemini API raktas (https://aistudio.google.com/apikey), reikalingas kai `AI_PROVIDER=gemini` |
-| `ANTHROPIC_API_KEY` | tuščia | Anthropic API raktas (https://console.anthropic.com), reikalingas kai `AI_PROVIDER=claude` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | tuščia | Google OAuth klientas; be jų Google prisijungimas išjungtas |
 | `GOOGLE_ACCOUNTS` | tuščia | Kableliais atskirtos Google paskyros, užregistruotos kaip klientai |
 | `PUBLIC_URL` | `http://localhost:3000` | Adresas naršyklėje; iš jo sudaromas OAuth grįžimo adresas |
@@ -302,12 +301,12 @@ Demonstraciniai klientai (be Google):
 3. Paspauskite **Tikrinti laiškus** dar kartą: naujų laiškų nėra, dublikatų neatsiranda.
 4. Sustabdykite serverį, nustatykite `APP_TODAY=2026-10-07`, paleiskite iš naujo. Formoje „Imituoti gautą laišką" pasirinkite giją „Atsakymas: Stalviršių užsakymas", tema `Re: Stalviršių užsakymas`, tekstas `Atsiprašau, stalviršių reikia jau rytoj, spalio 8 d.` Paspauskite **Tikrinti laiškus**: 90 balų, kritinis, ta pati užduotis gauna žymą `[Kritinis]` ir datą 2026-10-07.
 5. Klaidos atvejis: `.env` nustatykite `AI_PROVIDER=gemini` ir neteisingą `GEMINI_API_KEY`, perkraukite serverį. Įdėkite laišką tema `Pasiūlymas`, tekstas `Laba diena, ar galėtumėte man paskambinti dėl jūsų pasiūlymo?` ir paspauskite **Tikrinti laiškus**. Programa nenulūžta, laiško būsena „Nepavyko analizuoti" (užvedus pelę matoma priežastis, pvz. `HTTP 400`), užduotis nesukurta.
-6. Įrašykite teisingą raktą, perkraukite ir paspauskite **Tikrinti laiškus**: laišką išanalizuoja AI modelis, sukuriama perskambinimo užduotis. Tą patį galima pakartoti su `AI_PROVIDER=claude`.
+6. Įrašykite teisingą raktą, perkraukite ir paspauskite **Tikrinti laiškus**: laišką išanalizuoja AI modelis, sukuriama perskambinimo užduotis.
 7. Atsijunkite ir prisijunkite kaip „Kirpykla Žirklės": matomi tik šio kliento laiškai ir užduotys.
 
 Tikras Google klientas:
 
-8. `.env` nustatykite Google raktus, `GOOGLE_ACCOUNTS`, `AI_PROVIDER=gemini` (arba `claude`), `APP_TODAY` palikite tuščią. Iš kitos paskyros nusiųskite į registruotą Gmail laišką, pvz. `Ar galėtumėte man paskambinti rytoj?`.
+8. `.env` nustatykite Google raktus, `GOOGLE_ACCOUNTS`, `AI_PROVIDER=gemini`, `APP_TODAY` palikite tuščią. Iš kitos paskyros nusiųskite į registruotą Gmail laišką, pvz. `Ar galėtumėte man paskambinti rytoj?`.
 9. Paspauskite **Prisijungti su Google**, sutikite su leidimais, paspauskite **Tikrinti laiškus**. Pirmą kartą imami paskutinių 7 dienų laiškai (iki 25). Užduotis atsiranda Google Tasks sąraše „PiEmail" (telefone ar https://tasks.google.com).
 10. Atsijunkite ir prisijunkite antra registruota paskyra: pirmos paskyros laiškų ir užduočių nesimato. Prisijungus neregistruota paskyra rodoma klaida „Ši Google paskyra nėra užregistruota".
 11. `npm test` parodo testų rezultatus.
@@ -332,7 +331,7 @@ Visi `/api` keliai, išskyrus `/api/info` ir `/api/session`, reikalauja prisijun
 ```
 src/
   analysis/        pagrindinis modulis: AI atsakymo tikrinimas, prioriteto ir datos taisyklės, sprendimas dėl užduoties
-  ai/              AI klasifikatoriai (Mock, Gemini, Claude), tiekėjo pasirinkimas, bendra instrukcija ir JSON schema
+  ai/              AI klasifikatoriai (Mock, Gemini), tiekėjo pasirinkimas, bendra instrukcija ir JSON schema
   auth/            Google OAuth 2.0 prisijungimas
   mailbox/         laiškų tikrinimo eiga (MailboxChecker), filtras, teksto valymas
   integrations/    Gmail ir Google Tasks klientai: tikri (Google API) ir imituoti
@@ -354,7 +353,7 @@ AI tiekėjai keičiami nekeičiant kodo. Kiekvienas klasifikatorius turi vieną 
 | `test/analysis.test.js` | Įprastas atvejis (užsakymas, 50 balų, data 2026-10-16), konfliktas (atnaujinimas, 90 balų, data nekeliama į praeitį), mažas užtikrintumas, AI paslaugos klaida, netinkami AI atsakymai, prioriteto ribos, darbo dienos |
 | `test/mailboxChecker.test.js` | Viena užduotis gijai, pakartotinis tikrinimas be dublikatų, nepavykusios analizės kartojimas, ištrintos užduoties atkūrimas, atsakymas be veiksmo nekeičia užduoties |
 | `test/tenantIsolation.test.js` | Prisijungęs klientas mato tik savo laiškus ir užduotis, negali ištrinti kito kliento užduoties; be prisijungimo 401; neregistruota Google paskyra atmetama; suklastotas OAuth `state` atmetamas |
-| `test/aiClassifiers.test.js` | Tie patys patikrinimai kiekvienam AI tiekėjui (Gemini, Claude): užklausa su data ir laišku, tuščia data, API klaida, užblokuotas ir nutrūkęs atsakymas, trūkstamas raktas; tiekėjo ir modelio parinkimas (API imituojamos) |
+| `test/aiClassifiers.test.js` | Gemini klasifikatoriaus patikrinimai: užklausa su data ir laišku, tuščia data, API klaida, užblokuotas ir nutrūkęs atsakymas, trūkstamas raktas; tiekėjo ir modelio parinkimas (API imituojamos) |
 | `test/googleGmailClient.test.js` | Gmail API laiško pavertimas į sistemos laišką, naujienlaiškio atpažinimas pagal `List-Unsubscribe` |
 
 ### Nukrypimai nuo I etapo plano
