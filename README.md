@@ -212,7 +212,7 @@ Yra dvi klientų rūšys:
 | Google klientas | Tikras Google prisijungimas (OAuth 2.0) | Tikras Gmail (tik skaitymas) ir tikras Google Tasks sąrašas „PiEmail" |
 | Demonstracinis klientas | Mygtukas prisijungimo puslapyje | Imituota pašto dėžutė ir užduotys (`data/runtime/*.json`), Google paskyros nereikia |
 
-Laiškus analizuoja Google Gemini (`gemini-3.5-flash-lite`, yra nemokamas planas). Tiekėjas pasirenkamas `.env` kintamuoju `AI_PROVIDER`. Be rakto galima naudoti raktinių žodžių klasifikatorių (`AI_PROVIDER=mock`).
+Laiškus analizuoja Google Gemini (`gemini-3.5-flash-lite`, yra nemokamas planas). Vienintelis reikalingas AI raktas yra `GEMINI_API_KEY`. Raktinių žodžių klasifikatorius (`AI_PROVIDER=mock`) naudojamas tik testuose ir tada, kai `.env` failo nėra.
 
 ### Reikalingi įrankiai
 
@@ -220,7 +220,7 @@ Laiškus analizuoja Google Gemini (`gemini-3.5-flash-lite`, yra nemokamas planas
 |---|---|
 | Node.js | 22.13 arba naujesnė (naudojamas įtaisytas `node:sqlite` modulis) |
 | npm | 10 arba naujesnė |
-| Gemini API raktas | reikalingas tik `AI_PROVIDER=gemini` |
+| Gemini API raktas | reikalingas (https://aistudio.google.com/apikey) |
 | Google Cloud projektas su OAuth klientu | reikalingas tik Google prisijungimui |
 
 Duomenų bazės serverio diegti nereikia: duomenys saugomi SQLite faile `data/runtime/piemail.db`.
@@ -229,9 +229,11 @@ Duomenų bazės serverio diegti nereikia: duomenys saugomi SQLite faile `data/ru
 
 ```bash
 npm install
-cp .env.example .env    # užpildykite raktus; be jų veikia demonstraciniai klientai ir mock AI
+cp .env.example .env    # įrašykite GEMINI_API_KEY; Google raktai neprivalomi
 npm start
 ```
+
+`.env.example` nustato `AI_PROVIDER=gemini`, todėl be `GEMINI_API_KEY` visi laiškai gauna būseną „Nepavyko analizuoti". Be Google raktų veikia tik demonstraciniai klientai.
 
 `npm start` surenka React sąsają (Vite) ir paleidžia Express serverį, kuris pateikia ir API, ir sąsają adresu http://localhost:3000.
 
@@ -265,9 +267,9 @@ Paprastas API raktas (API key) čia netinka: jis neleidžia skaityti naudotojo l
 | `TIME_ZONE` | `Europe/Vilnius` | Laiko juosta, pagal kurią nustatoma šiandienos data |
 | `APP_TODAY` | tuščia | Fiksuota „šiandienos" data (`YYYY-MM-DD`), kad būtų galima atkartoti 3 skyriaus scenarijus |
 | `SESSION_SECRET` | kūrimo reikšmė | Sesijos slapuko parašo raktas |
-| `AI_PROVIDER` | `mock` | `mock` (raktinių žodžių klasifikatorius) arba `gemini` |
+| `AI_PROVIDER` | `gemini` (`.env.example`) | `gemini` arba `mock` (raktinių žodžių klasifikatorius, naudojamas, jei kintamasis nenustatytas) |
 | `AI_MODEL` | tuščia | Modelio pakeitimas; tuščia reiškia tiekėjo numatytąjį (`gemini-3.5-flash-lite`) |
-| `GEMINI_API_KEY` | tuščia | Gemini API raktas (https://aistudio.google.com/apikey), reikalingas kai `AI_PROVIDER=gemini` |
+| `GEMINI_API_KEY` | tuščia | Gemini API raktas (https://aistudio.google.com/apikey), privalomas |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | tuščia | Google OAuth klientas; be jų Google prisijungimas išjungtas |
 | `GOOGLE_ACCOUNTS` | tuščia | Kableliais atskirtos Google paskyros, užregistruotos kaip klientai |
 | `PUBLIC_URL` | `http://localhost:3000` | Adresas naršyklėje; iš jo sudaromas OAuth grįžimo adresas |
@@ -296,17 +298,17 @@ Atskyrimą užtikrina serveris:
 
 Demonstraciniai klientai (be Google):
 
-1. `npm run reset`, `.env` faile `APP_TODAY=2026-10-05`, `npm start`.
+1. `npm run reset`, `.env` faile įrašytas `GEMINI_API_KEY` ir `APP_TODAY=2026-10-05`, `npm start`.
 2. Prisijungimo puslapyje pasirinkite „UAB Ąžuolo baldai" ir paspauskite **Tikrinti laiškus**. Stalviršių užsakymas: kategorija užsakymas, 50 balų, lygis aukštas, užduotis `[Aukštas]` su data 2026-10-16. Naujienlaiškis ir išsiųstas laiškas atmesti filtru.
 3. Paspauskite **Tikrinti laiškus** dar kartą: naujų laiškų nėra, dublikatų neatsiranda.
 4. Sustabdykite serverį, nustatykite `APP_TODAY=2026-10-07`, paleiskite iš naujo. Formoje „Imituoti gautą laišką" pasirinkite giją „Atsakymas: Stalviršių užsakymas", tema `Re: Stalviršių užsakymas`, tekstas `Atsiprašau, stalviršių reikia jau rytoj, spalio 8 d.` Paspauskite **Tikrinti laiškus**: 90 balų, kritinis, ta pati užduotis gauna žymą `[Kritinis]` ir datą 2026-10-07.
-5. Klaidos atvejis: `.env` nustatykite `AI_PROVIDER=gemini` ir neteisingą `GEMINI_API_KEY`, perkraukite serverį. Įdėkite laišką tema `Pasiūlymas`, tekstas `Laba diena, ar galėtumėte man paskambinti dėl jūsų pasiūlymo?` ir paspauskite **Tikrinti laiškus**. Programa nenulūžta, laiško būsena „Nepavyko analizuoti" (užvedus pelę matoma priežastis, pvz. `HTTP 400`), užduotis nesukurta.
+5. Klaidos atvejis: `.env` pakeiskite `GEMINI_API_KEY` neteisingu, perkraukite serverį. Įdėkite laišką tema `Pasiūlymas`, tekstas `Laba diena, ar galėtumėte man paskambinti dėl jūsų pasiūlymo?` ir paspauskite **Tikrinti laiškus**. Programa nenulūžta, laiško būsena „Nepavyko analizuoti" (užvedus pelę matoma priežastis, pvz. `HTTP 400`), užduotis nesukurta.
 6. Įrašykite teisingą raktą, perkraukite ir paspauskite **Tikrinti laiškus**: laišką išanalizuoja AI modelis, sukuriama perskambinimo užduotis.
 7. Atsijunkite ir prisijunkite kaip „Kirpykla Žirklės": matomi tik šio kliento laiškai ir užduotys.
 
 Tikras Google klientas:
 
-8. `.env` nustatykite Google raktus, `GOOGLE_ACCOUNTS`, `AI_PROVIDER=gemini`, `APP_TODAY` palikite tuščią. Iš kitos paskyros nusiųskite į registruotą Gmail laišką, pvz. `Ar galėtumėte man paskambinti rytoj?`.
+8. `.env` nustatykite Google raktus ir `GOOGLE_ACCOUNTS`, `APP_TODAY` palikite tuščią. Iš kitos paskyros nusiųskite į registruotą Gmail laišką, pvz. `Ar galėtumėte man paskambinti rytoj?`.
 9. Paspauskite **Prisijungti su Google**, sutikite su leidimais, paspauskite **Tikrinti laiškus**. Pirmą kartą imami paskutinių 7 dienų laiškai (iki 25). Užduotis atsiranda Google Tasks sąraše „PiEmail" (telefone ar https://tasks.google.com).
 10. Atsijunkite ir prisijunkite antra registruota paskyra: pirmos paskyros laiškų ir užduočių nesimato. Prisijungus neregistruota paskyra rodoma klaida „Ši Google paskyra nėra užregistruota".
 11. `npm test` parodo testų rezultatus.
